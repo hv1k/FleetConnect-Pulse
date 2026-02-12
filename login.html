@@ -266,19 +266,19 @@
         </div>
 
         <div class="demo-section">
-            <button type="button" class="demo-btn" onclick="demoLogin('rental')">
+            <button type="button" class="demo-btn" onclick="handleDemoLogin('rental')">
                 <div class="demo-icon">🚚</div>
                 <div>Rental</div>
             </button>
-            <button type="button" class="demo-btn" onclick="demoLogin('vendor')">
+            <button type="button" class="demo-btn" onclick="handleDemoLogin('vendor')">
                 <div class="demo-icon">🏗️</div>
                 <div>Vendor</div>
             </button>
-            <button type="button" class="demo-btn" onclick="demoLogin('fieldworker')">
+            <button type="button" class="demo-btn" onclick="handleDemoLogin('fieldworker')">
                 <div class="demo-icon">👷</div>
                 <div>Field Worker</div>
             </button>
-            <button type="button" class="demo-btn" onclick="demoLogin('admin')">
+            <button type="button" class="demo-btn" onclick="handleDemoLogin('admin')">
                 <div class="demo-icon">🔧</div>
                 <div>Admin</div>
             </button>
@@ -290,13 +290,20 @@
         </div>
     </div>
 
+    <script src="supabase-client.js"></script>
     <script>
+        function showError(msg) {
+            const errorEl = document.getElementById('errorMessage');
+            errorEl.textContent = msg;
+            errorEl.classList.add('show');
+            setTimeout(() => errorEl.classList.remove('show'), 5000);
+        }
+
         document.getElementById('loginForm').addEventListener('submit', function(e) {
             e.preventDefault();
             const email = document.getElementById('email').value;
             const password = document.getElementById('password').value;
 
-            // Demo login - in production, this would call your API
             if (email && password) {
                 localStorage.setItem('user_email', email);
                 localStorage.setItem('user_role', 'rental');
@@ -304,20 +311,22 @@
             }
         });
 
-        function demoLogin(role) {
-            const roles = {
-                rental: { email: 'rental@demo.com', name: 'Rental Manager' },
-                vendor: { email: 'vendor@demo.com', name: 'Vendor' },
-                fieldworker: { email: 'worker@demo.com', name: 'Field Worker' },
-                admin: { email: 'admin@demo.com', name: 'Administrator' },
-            };
-
-            const demoUser = roles[role];
-            if (demoUser) {
-                localStorage.setItem('user_email', demoUser.email);
-                localStorage.setItem('user_name', demoUser.name);
-                localStorage.setItem('user_role', role);
-                window.location.href = 'index.html';
+        async function handleDemoLogin(role) {
+            if (typeof setDemoMode === 'function') setDemoMode(true);
+            const btns = document.querySelectorAll('.demo-btn, .demo-button');
+            btns.forEach(b => b.disabled = true);
+            try {
+                const result = await demoLogin(role);
+                if (result.success) {
+                    window.location.href = getDashboardUrl(result.user.role);
+                } else {
+                    showError('Demo login failed: ' + (result.error || 'Unknown error'));
+                    btns.forEach(b => b.disabled = false);
+                }
+            } catch (err) {
+                console.error('Demo login error:', err);
+                showError('Demo login error: ' + err.message);
+                btns.forEach(b => b.disabled = false);
             }
         }
     </script>
